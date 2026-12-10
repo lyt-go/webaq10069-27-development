@@ -33,6 +33,27 @@
       </ul>
     </details>
 
+    <details class="cross-module-panel" v-if="meta.key === 'size' || meta.key === 'async_chunk'" open>
+      <summary>制品交接（离线图册）</summary>
+      <ul class="cross-list" v-if="handoffInboxes.length">
+        <li v-for="box in handoffInboxes" :key="box.number" :data-testid="`handoff-panel-${box.number}`">
+          <strong>{{ box.number }}</strong>：{{ box.stateLabel }} · 访问 {{ box.visitCount }} 次
+          <RouterLink class="link" to="/handoff" :data-testid="`goto-inbox-${box.number}`">收件详情</RouterLink>
+          <button
+            v-if="meta.key === 'async_chunk'"
+            class="link"
+            type="button"
+            :data-testid="`review-atlas-${box.number}`"
+            @click="reviewAtlas(box.number)"
+          >
+            打开图册复查
+          </button>
+        </li>
+      </ul>
+      <p v-else class="handoff-hint" data-testid="handoff-panel-empty">尚未接收制品交接件。</p>
+      <RouterLink v-if="meta.key === 'size'" class="link" to="/handoff" data-testid="goto-handoff">前往生成制品交接</RouterLink>
+    </details>
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -113,6 +134,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import {
   createEntry,
@@ -125,12 +147,15 @@ import {
   batchRollback,
   exportAllToJSON,
 } from '@/api/local-service'
+import { listInboxes, openAtlasVisit } from '@/api/handoff-service'
+import { completenessLabel } from '@/domain/handoff'
 import { domainFor } from '@/domain'
 import { listRows } from '@/data/local-store'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+const router = useRouter()
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
@@ -155,6 +180,25 @@ const statusSummary = computed(() =>
 )
 const confirmedCount = computed(() => rows.value.filter(r => r.status === '已确认').length)
 const batchPending = computed(() => rows.value.filter(r => r.status === '待确认').length)
+
+// 制品交接面板：体积统计侧生成入口，异步分块侧断网复查入口
+const handoffInboxes = computed(() =>
+  listInboxes().map((inbox) => ({
+    number: inbox.number,
+    stateLabel: completenessLabel(inbox),
+    visitCount: inbox.visits.length,
+  })),
+)
+
+function reviewAtlas(number: string) {
+  errorMessage.value = ''
+  const result = openAtlasVisit(number)
+  if (!result.ok || result.visitId === undefined) {
+    errorMessage.value = result.message
+    return
+  }
+  void router.push({ name: 'handoff-replay', params: { number, visitId: result.visitId } })
+}
 
 // 跨模块关联数据展示
 const crossModuleData = computed(() => {

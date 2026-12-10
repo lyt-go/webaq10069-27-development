@@ -266,3 +266,20 @@ h2 {
 .health-bad { color: #ef4444; }
 /* 批量操作按钮 */
 .page-actions .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+/* 制品交接 */
+.handoff-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding-top: 8px; }
+.handoff-field span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.handoff-field input { border: 1px solid var(--border); border-radius: 6px; padding: 8px; font: inherit; }
+.handoff-hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.handoff-message { background: #eef2f7; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
+.inbox-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.inbox-head { display: flex; align-items: center; gap: 12px; }
+.inbox-head h3 { margin: 0; font-size: 16px; }
+.material-list { list-style: none; padding: 0; margin: 10px 0; font-size: 13px; }
+.material-list li { padding: 3px 0; }
+.material-list li.missing { color: #b42318; }
+.visit-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.visit-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.visit-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
+.event-list { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+.replay-frame { width: 100%; min-height: 420px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }

@@ -13,9 +13,13 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端（唯一运行单元）
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/domain/           每个模块独立数据计算与状态逻辑
+│   ├── src/views/HandoffInboxView.vue   制品交接收件页（/handoff）
+│   ├── src/views/HandoffReplayView.vue  离线图册复查页（/handoff/:number/replay/:visitId）
+│   ├── src/domain/           每个模块独立数据计算与状态逻辑（handoff.ts 为交接领域逻辑）
+│   ├── src/replay/           离线复放：把收件材料组装成自包含离线页
 │   ├── src/api/local-service.ts   本地数据服务：列表、筛选、动作流转、导出
-│   ├── src/data/             模块元数据 / 示例数据 / localStorage 持久化
+│   ├── src/api/handoff-service.ts 制品交接服务：生成交接件、导入补件、复查办结
+│   ├── src/data/             模块元数据 / 示例数据 / localStorage 持久化（含 handoff-store）
 │   └── vite.config.ts        dev server 配置（open: false，无 /api 代理）
 ├── .gitignore
 └── docker-compose.yml
@@ -70,3 +74,23 @@ npm run build
 - 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
 - 想回到初始数据：清掉浏览器里 `chunk-station:entries` 这一项，或调用 `resetModule(模块)`。
+
+## 制品交接（离线图册复放）
+
+体积统计等模块登记的拆包结果，以前只靠「导出JSON」交接，里面没有生产图册（`/desk.html`）
+实际加载的文件，断网后无法复放。「制品交接」补上这条链路：
+
+- **整理人生成交接件**：在 `/handoff` 页用同一轮真实访问抓取材料——首开取图册首页
+  `/desk.html`，点击沿线才会收到的 `/profile.js` 也一并实际请求；浏览器真正收到几份，
+  交接件里就只有几份。「生成首页交接件」复刻旧版缺件包，「生成完整交接件」包含两份材料，
+  同一交接编号重导即为补件。
+- **接手人断网复查**：导入交接件后，从 `/handoff` 收件或「异步分块」模块面板的
+  「打开图册复查」进入离线页。离线页由收件里的本地材料组装（iframe 自包含文档 + CSP
+  禁网），不会去线上地址取回缺失脚本：缺沿线脚本时点击「查看沿线剖面」没有结果，
+  材料补齐后点击才会真正执行脚本、展开三段剖面。
+- **结论分开办理**：每次打开图册登记一次真实访问，首开结论与点击沿线的结论分开记录；
+  办理中的访问可稍后办结，补件后迟到的沿线结果仍补记进原来那次访问。
+- **同号合并不回退**：同一交接编号并入同一份收件，材料按路径只增不减——甲浏览器已取得的
+  制品不会被乙的缺件版本回退，乙也不会因改名或同号看到本地并不存在的完整包。
+- 收件与复查记录持久化在 `chunk-station:handoffs`，刷新后从收件或异步分块都能回到
+  已补齐的图册；清掉这一项即可重来。
